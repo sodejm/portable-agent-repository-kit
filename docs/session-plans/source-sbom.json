@@ -1,0 +1,82 @@
+{
+  "stage": "implementation",
+  "request": "Commit a CycloneDX source SBOM and require its freshness for merges through the existing assurance check.",
+  "scope": "PARK source manifests and the assurance workflow; deployed or built release artifacts require separate inventories.",
+  "setup": "Use Python 3, Git and Trivy in a repository checkout. Stage newly added manifests before regeneration.",
+  "constraints": "Preserve existing owner and assurance gates. Do not claim unresolved transitives or downloaded tools are inventoried. The prior low-tier assurance scan omitted the SBOM and no freshness checker existed.",
+  "steps": [
+    {
+      "action": "Generate, enrich and validate a committed source inventory; run and retain a source scan at every assurance level.",
+      "paths": [
+        ".github/workflows/assurance.yml",
+        "scripts/ci/assurance.py",
+        "scripts/ci/sbom.py",
+        "tests/test_assurance_gate.py",
+        "tests/test_sbom.py",
+        "docs/PROJECT_ASSURANCE.md",
+        "sbom.cdx.json"
+      ],
+      "verify": {
+        "command": "python3 -m unittest discover -s tests -p 'test_sbom.py' && python3 -m unittest discover -s tests -p 'test_assurance_gate.py'",
+        "expected": "Fresh source inventories pass; missing and stale inventories fail; each assurance tier emits an inventory."
+      }
+    }
+  ],
+  "acceptance": [
+    {
+      "kind": "success",
+      "entrypoint": "scripts/ci/sbom.py generate and assurance workflow",
+      "given": "A tracked requirements manifest with an unpinned direct dependency.",
+      "when": "Generate and check the inventory and run assurance at every tier.",
+      "then": "The source inventory records the manifest and unresolved dependency and assurance publishes an inventory.",
+      "paths": [
+        ".github/workflows/assurance.yml",
+        "scripts/ci/assurance.py",
+        "scripts/ci/sbom.py",
+        "tests/test_assurance_gate.py",
+        "tests/test_sbom.py",
+        "docs/PROJECT_ASSURANCE.md",
+        "sbom.cdx.json"
+      ],
+      "runner": "unittest",
+      "test": "tests/test_sbom.py::SourceSbomTests::test_inventory_and_current_manifest"
+    },
+    {
+      "kind": "boundary",
+      "entrypoint": "scripts/ci/sbom.py check",
+      "given": "A missing or malformed inventory, or a tracked dependency manifest changed after generation.",
+      "when": "Verify the inventory.",
+      "then": "Verification fails and prevents the assurance job succeeding.",
+      "paths": [
+        ".github/workflows/assurance.yml",
+        "scripts/ci/assurance.py",
+        "scripts/ci/sbom.py",
+        "tests/test_assurance_gate.py",
+        "tests/test_sbom.py",
+        "docs/PROJECT_ASSURANCE.md",
+        "sbom.cdx.json"
+      ],
+      "runner": "unittest",
+      "test": "tests/test_sbom.py::SourceSbomTests::test_stale_missing_or_invalid_inventory_fails"
+    },
+    {
+      "kind": "success",
+      "entrypoint": "scripts/ci/assurance.py scan",
+      "given": "A committed repository at any assurance tier.",
+      "when": "The scanner succeeds.",
+      "then": "Assurance publishes the CycloneDX inventory at every tier.",
+      "paths": [
+        ".github/workflows/assurance.yml",
+        "scripts/ci/assurance.py",
+        "scripts/ci/sbom.py",
+        "tests/test_assurance_gate.py",
+        "tests/test_sbom.py",
+        "docs/PROJECT_ASSURANCE.md",
+        "sbom.cdx.json"
+      ],
+      "runner": "unittest",
+      "test": "tests/test_assurance_gate.py::AssuranceGateTests::test_cumulative_checks"
+    }
+  ],
+  "pending": []
+}

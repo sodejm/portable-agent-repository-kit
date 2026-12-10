@@ -12,8 +12,8 @@ The offline scaffold uses [Spec Kit v1.4.4](https://github.com/github/spec-kit/t
 
 | Level | Controls added | Evidence |
 | --- | --- | --- |
-| Low | Gitleaks scans the committed files and the history reachable from the selected commit. Native Semgrep runs repository rules and Trivy checks dependencies and infrastructure. CI exercises the handoff's named acceptance cases. | Commit SHA, scanner results and individual test outcomes. The baseline uses free scanner CLIs. |
-| Medium | Generate a CycloneDX software bill of materials (SBOM). | CI retains the inventory for the scanned revision after successful checks. |
+| Low | Gitleaks scans the committed files and the history reachable from the selected commit. Native Semgrep runs repository rules and Trivy checks dependencies and infrastructure. CI exercises the handoff's named acceptance cases and generates a CycloneDX SBOM. | Commit SHA, scanner results and individual test outcomes. The baseline uses free scanner CLIs. |
+| Medium | Retain the baseline controls and inventory. | CI retains the inventory for the scanned revision after successful checks. |
 | High | On a manual run from the default branch, package the source on a GitHub-hosted runner, attest the archive and verify its digest, source commit, repository and signing workflow. | A verified source archive and signed provenance. |
 | Critical | Require a qualified reviewer distinct from the PR author, a protected release environment with self-review and admin bypass disabled, and a successful recovery exercise within 90 days. | Exact-head PR approval, environment approval and a dated recovery record. |
 
@@ -26,3 +26,7 @@ Configure the generated repository's review identities, require pull requests an
 For a critical release, create the `critical-release` environment, select qualified reviewers, enable prevention of self-review and disallow administrator bypass. Record an actual recovery exercise in `.park/recovery.json` with string fields `date` (YYYY-MM-DD), `environment`, `procedure`, `evidence`, `reviewer` and `result` (passed). Use a sanitized run identifier. Review the linked evidence before accepting the record. The readiness check validates these fields and the date. GitHub enforces the separate release approval.
 
 The included workflow implements hosted signed provenance for its source archive, targeting [SLSA Build L2](https://slsa.dev/spec/v1.2/build-levels). For a shipped binary, container or package, feed its actual build output into attestation and verify that exact digest before publication or deployment. Record the builder and distribution evidence for each artifact before claiming a level. GitHub documents the plan and visibility requirements for [artifact attestations](https://docs.github.com/en/actions/concepts/security/artifact-attestations).
+
+## Source dependency inventory
+
+`sbom.cdx.json` is a source inventory generated with Trivy. With Trivy installed, stage any new dependency manifests, then run `python3 scripts/ci/sbom.py generate` after changing a dependency manifest. Review and commit the result. The required assurance check rejects a snapshot whose recorded manifest hashes do not match the tracked files and retains a newly generated scan for each revision. The inventory covers what Trivy detects in source manifests; it is not an inventory of an installed environment or release artifact. In particular, transitive dependencies absent from lockfiles and dynamically downloaded tools are not fully represented. Unpinned direct requirements are listed without a resolved version. For a release, also generate an SBOM from the actual built artifact or resolved environment.
