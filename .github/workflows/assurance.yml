@@ -28,8 +28,9 @@ jobs:
         run: bash scripts/ci/install_assurance_tools.sh
       - name: Scan committed files and history
         run: python3 scripts/ci/assurance.py scan
+      - name: Verify committed SBOM is current
+        run: python3 scripts/ci/sbom.py check
       - name: Retain dependency inventory
-        if: steps.profile.outputs.tier != 'low'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sbom

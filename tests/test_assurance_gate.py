@@ -66,8 +66,8 @@ class AssuranceGateTests(unittest.TestCase):
                     assurance.scan(self.root, self.output)
                     self.assertEqual(commands[:3], [["gitleaks", "version"], ["gitleaks", "git"], ["gitleaks", "dir"]])
                     self.assertEqual(baseline.call_count, index + 1)
-                    self.assertEqual(["trivy", "fs"] in commands, level != "low")
-                    self.assertEqual((self.output / "sbom.cdx.json").exists(), level != "low")
+                    self.assertIn(["trivy", "fs"], commands)
+                    self.assertTrue((self.output / "sbom.cdx.json").exists())
 
     def test_failed_evidence(self):
         """Reject failed scans, dated recovery records and weakened review policy."""

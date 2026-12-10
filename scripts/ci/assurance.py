@@ -12,6 +12,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools/push_gate"))
 import gate
+import sbom
 
 LEVELS = ("low", "medium", "high", "critical")
 
@@ -66,17 +67,18 @@ def scan(root, output):
             gate.run(["gitleaks", mode, "--redact=100", "--no-banner", "--ignore-gitleaks-allow",
                       "--gitleaks-ignore-path", str(ignore), "--config", str(config), *options, "."], snapshot, env=env)
         gate.scanners(snapshot, files, policy, env, private)
-        if level != "low":
-            report = private / "sbom.json"
-            gate.run(["trivy", "fs", "--config", "", "--skip-dirs", ".git", "--format", "cyclonedx",
-                      "--output", str(report), "."], snapshot, env=env)
-            if json.loads(report.read_bytes()).get("bomFormat") != "CycloneDX":
-                raise ValueError("invalid CycloneDX output")
-            output.mkdir(parents=True, exist_ok=True)
-            with tempfile.NamedTemporaryFile(dir=output, delete=False) as staged:
-                with report.open("rb") as source:
-                    shutil.copyfileobj(source, staged)
-            os.replace(staged.name, output / "sbom.cdx.json")
+        report = private / "sbom.json"
+        gate.run(["trivy", "fs", "--config", "", "--skip-dirs", ".git", "--skip-files", "sbom.cdx.json", "--format", "cyclonedx",
+                  "--output", str(report), "."], snapshot, env=env)
+        data = json.loads(report.read_bytes())
+        if data.get("bomFormat") != "CycloneDX":
+            raise ValueError("invalid CycloneDX output")
+        report.write_text(json.dumps(sbom.enrich(snapshot, data), indent=2) + "\n", encoding="utf-8")
+        output.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=output, delete=False) as staged:
+            with report.open("rb") as source:
+                shutil.copyfileobj(source, staged)
+        os.replace(staged.name, output / "sbom.cdx.json")
     print(f"Passed {level} scans at {sha}")
 
 

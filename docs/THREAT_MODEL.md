@@ -347,6 +347,17 @@ Setup consumes local project metadata and pinned integration assets. Local creat
 
 Project authors control pull request contents, including their proposed policies and tests. PR scanners use read-only repository access on hosted runners. Trusted branch protection and qualified review of workflow and policy changes are deployment prerequisites. Exact-commit tests can still have weak assertions. Review the requested outcome and exercise the real entry point. Scan findings and SBOMs can contain sensitive metadata, so restrict evidence access.
 
+The assurance job checks a committed CycloneDX source inventory against hashes of
+recognized tracked dependency manifests and also publishes a fresh Trivy scan.
+A contributor can alter the inventory, its recorded hashes, or the checker in a
+PR, and the freshness check does not prove that components are complete or match
+the manifests. Review these changes alongside dependency changes; protect the
+required assurance workflow and its policy through the existing review controls.
+Unresolved transitive dependencies, unrecognized manifests, downloaded tools and
+built artifacts can be absent from the source inventory. Scanner failure blocks
+assurance, and scanner output must be handled as potentially sensitive metadata.
+Qualified human review of this additional evidence remains pending.
+
 Topic-branch pushes compare the scanned head with its merge base on the default branch. This keeps earlier commits in scope when a later push reruns the handoff's acceptance checks.
 
 The release workflow signs the source archive on a manual default-branch run. Only the attestation job receives OIDC and attestation write permissions. Critical releases check environment protection and require reviewed recovery evidence. Repository administrators own branch rules, designated reviewer configuration, environment protection and mapping product build outputs to signed subjects. Live enforcement and independent human review require evidence from the deployed repository.
